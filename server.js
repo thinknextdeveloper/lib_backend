@@ -25,6 +25,7 @@ app.use("/api/stock-books", require("./routes/stockBooksRoutes"));
 app.use("/api/stock", require("./routes/stockRoutes"));
 app.use("/api/reports", require("./routes/reportRoutes"));
 app.use("/api/gate", require("./routes/gateRoutes"));
+app.use("/api/settings", require("./routes/settingsRoutes"));
 const PORT = Number(process.env.PORT || 5000);
 
 connectDB()

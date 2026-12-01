@@ -5,7 +5,7 @@
     "dotenv": "^18.0.5",
     "express": "^5.2.1",
     "jsonwebtoken": "^9.0.3",
-    "msnodesqlv8": "^5.5.0",
+    "msnodesqlv8": "^6.2.1",
     "mssql": "^12.7.2"
   }
 }

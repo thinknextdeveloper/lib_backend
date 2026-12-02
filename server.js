@@ -45,6 +45,14 @@ app.use("/api/stock-books", require("./routes/stockBooksRoutes"));
 app.use("/api/stock", require("./routes/stockRoutes"));
 app.use("/api/reports", require("./routes/reportRoutes"));
 app.use("/api/gate", require("./routes/gateRoutes"));
+app.use("/api/settings", require("./routes/settingsRoutes"));
+app.use("/api/user-management", require("./routes/userManagementRoutes"));
+app.use("/api/assign-rights", require("./routes/assignRightsRoutes"));
+app.use("/api/stock-cd", require("./routes/stockCdRoutes"));
+app.use("/api/stock-newspaper", require("./routes/stockNewspaperRoutes"));
+app.use("/api/receive-newspaper", require("./routes/receiveNewspaperRoutes"));
+
+
 const PORT = Number(process.env.PORT || 5000);
 
 connectDB()
@@ -56,7 +64,13 @@ connectDB()
     process.exit(1);
   });
 
+
+
 process.on("SIGINT", async () => {
   await closeDB();
   process.exit(0);
 });
+
+process.on("exit", (code) => console.log("Process exiting, code:", code));
+process.on("uncaughtException", (e) => console.error("uncaughtException:", e.stack || e));
+process.on("unhandledRejection", (e) => console.error("unhandledRejection:", e && e.stack ? e.stack : e));

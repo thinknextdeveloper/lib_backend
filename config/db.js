@@ -1,45 +1,55 @@
-require("dotenv").config();
+const path = require("path");
+require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
 
-const useWindowsAuth =
-  String(process.env.DB_TRUSTED_CONNECTION || "").toLowerCase() === "true";
+const env = process.env;
+const useWindowsAuth = String(env.DB_TRUSTED_CONNECTION || "").toLowerCase() === "true";
 
 // Windows login needs the msnodesqlv8 driver; SQL login uses the default one
 const sql = useWindowsAuth ? require("mssql/msnodesqlv8") : require("mssql");
+
+const required = useWindowsAuth
+  ? ["DB_SERVER", "DB_DATABASE"]
+  : ["DB_SERVER", "DB_DATABASE", "DB_USER", "DB_PASSWORD"];
+const missing = required.filter((k) => !env[k]);
+if (missing.length) {
+  throw new Error(`Missing in backend/.env: ${missing.join(", ")}`);
+}
 
 const poolOptions = { max: 10, min: 0, idleTimeoutMillis: 30000 };
 
 let config;
 
 if (useWindowsAuth) {
-  const odbcDriver = process.env.DB_ODBC_DRIVER || "ODBC Driver 17 for SQL Server";
-  const server = process.env.DB_PORT
-    ? `${process.env.DB_SERVER},${process.env.DB_PORT}`
-    : process.env.DB_SERVER;
+  const odbcDriver = env.DB_ODBC_DRIVER || "ODBC Driver 17 for SQL Server";
+  const serverWithPort = env.DB_PORT ? `${env.DB_SERVER},${env.DB_PORT}` : env.DB_SERVER;
 
   config = {
+    // mssql still validates these two even when connectionString is used
+    server: env.DB_SERVER,
+    database: env.DB_DATABASE,
+    driver: "msnodesqlv8",
     connectionString:
-      `Driver={${odbcDriver}};Server=${server};Database=${process.env.DB_DATABASE};` +
+      `Driver={${odbcDriver}};Server=${serverWithPort};Database=${env.DB_DATABASE};` +
       `Trusted_Connection=Yes;TrustServerCertificate=Yes;`,
     pool: poolOptions,
   };
 } else {
   config = {
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    server: process.env.DB_SERVER,
-    database: process.env.DB_DATABASE,
-    port: Number(process.env.DB_PORT || 1433),
-    options: {
-      encrypt: true,
-      trustServerCertificate: true,
-    },
+    user: env.DB_USER,
+    password: env.DB_PASSWORD,
+    server: env.DB_SERVER,
+    database: env.DB_DATABASE,
+    port: Number(env.DB_PORT || 1433),
+    options: { encrypt: true, trustServerCertificate: true },
     pool: poolOptions,
   };
 }
 
 console.log(
-  "SQL Server target -> database:",
-  process.env.DB_DATABASE,
+  "SQL Server target -> server:",
+  env.DB_SERVER,
+  "| database:",
+  env.DB_DATABASE,
   "| auth:",
   useWindowsAuth ? "Windows" : "SQL login"
 );
@@ -51,11 +61,15 @@ async function connectDB() {
     if (pool && pool.connected) return pool;
 
     console.log("🔄 Connecting to SQL Server...");
-    pool = await sql.connect(config);
+    // own pool instead of the global sql.connect(), so close/reconnect is safe
+    const p = new sql.ConnectionPool(config);
+    p.on("error", (e) => console.error("Pool error:", e.message));
+    pool = await p.connect();
     console.log("✅ SQL Server Connected Successfully");
 
     return pool;
   } catch (err) {
+    pool = null;
     console.error("❌ Database Connection Error:", err.message);
     throw err;
   }
@@ -67,6 +81,7 @@ async function getPool() {
       try {
         await pool.close();
       } catch (e) {}
+      pool = null;
     }
     pool = await connectDB();
   }

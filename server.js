@@ -5,7 +5,7 @@ require("dotenv").config();
 const { connectDB, closeDB } = require("./config/db");
 
 const app = express();
-
+app.use(express.json({ limit: "5mb" })); 
 const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:3000")
   .split(",")
   .map((origin) => origin.trim())
@@ -53,6 +53,17 @@ app.use("/api/stock-newspaper", require("./routes/stockNewspaperRoutes"));
 app.use("/api/receive-newspaper", require("./routes/receiveNewspaperRoutes"));
 
 
+//new apis
+app.use("/api/lib-gate-admin", require("./routes/libGateAdminRoutes"));
+app.use("/api/send-sms", require("./routes/sendSmsRoutes"));
+app.use("/api/book-reminder", require("./routes/bookReminderRoutes"));
+
+
+// 1) allow image uploads (the default JSON limit is only 100 KB)
+
+
+// 2) mount the route
+app.use("/api/webcam", require("./routes/webcamRoutes"));
 const PORT = Number(process.env.PORT || 5000);
 
 connectDB()

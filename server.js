@@ -57,8 +57,7 @@ app.use("/api/receive-newspaper", require("./routes/receiveNewspaperRoutes"));
 app.use("/api/lib-gate-admin", require("./routes/libGateAdminRoutes"));
 app.use("/api/send-sms", require("./routes/sendSmsRoutes"));
 app.use("/api/book-reminder", require("./routes/bookReminderRoutes"));
-
-
+app.use("/api/staff-sms", require("./routes/staffSmsRoutes"));
 // 1) allow image uploads (the default JSON limit is only 100 KB)
 
 
